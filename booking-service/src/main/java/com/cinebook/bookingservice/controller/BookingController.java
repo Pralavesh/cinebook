@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PatchMapping;
 
 import java.util.List;
 
@@ -68,5 +69,14 @@ public class BookingController {
 
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/confirm")
+    public ResponseEntity<Void> confirmBooking(@PathVariable Long id) {
+
+        bookingService.confirmBooking(id);
+
+        return ResponseEntity.noContent().build();
+    }
+
 
 }

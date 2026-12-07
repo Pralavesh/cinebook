@@ -178,5 +178,20 @@ public class BookingService {
         bookingRepository.save(booking);
     }
 
+    public void confirmBooking(Long bookingId) {
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new InvalidBookingException(
+                    "Only pending bookings can be confirmed."
+            );
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+
+        bookingRepository.save(booking);
+    }
 
 }

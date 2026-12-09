@@ -1,40 +1,17 @@
-
 package com.cinebook.bookingservice.client;
 
 import com.cinebook.bookingservice.client.dto.SeatDetailsResponse;
 import com.cinebook.bookingservice.client.dto.ShowDetailsResponse;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+@FeignClient(name = "movie-service")
+public interface MovieServiceClient {
 
-@Component
-public class MovieServiceClient {
+    @GetMapping("/api/shows/{id}")
+    ShowDetailsResponse getShow(@PathVariable("id") Long showId);
 
-    private final RestClient restClient;
-
-    public MovieServiceClient(
-            RestClient.Builder builder,
-            @Value("${services.movie.base-url}") String movieServiceUrl) {
-
-        this.restClient = builder
-                .baseUrl(movieServiceUrl)
-                .build();
-    }
-
-    public ShowDetailsResponse getShow(Long showId) {
-
-        return restClient.get()
-                .uri("/api/shows/{id}", showId)
-                .retrieve()
-                .body(ShowDetailsResponse.class);
-    }
-
-    public SeatDetailsResponse getSeat(Long seatId) {
-
-        return restClient.get()
-                .uri("/api/seats/{id}", seatId)
-                .retrieve()
-                .body(SeatDetailsResponse.class);
-    }
+    @GetMapping("/api/seats/{id}")
+    SeatDetailsResponse getSeat(@PathVariable("id") Long seatId);
 }

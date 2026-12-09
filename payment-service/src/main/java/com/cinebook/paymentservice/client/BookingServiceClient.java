@@ -1,39 +1,17 @@
-
 package com.cinebook.paymentservice.client;
 
 import com.cinebook.paymentservice.client.dto.BookingDetailsResponse;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-@Component
-public class BookingServiceClient {
+@FeignClient(name = "booking-service")
+public interface BookingServiceClient {
 
-    private final RestClient restClient;
+    @GetMapping("/api/bookings/{id}")
+    BookingDetailsResponse getBooking(@PathVariable("id") Long bookingId);
 
-    public BookingServiceClient(
-            RestClient.Builder builder,
-            @Value("${services.booking.base-url}") String bookingServiceUrl) {
-
-        this.restClient = builder
-                .baseUrl(bookingServiceUrl)
-                .build();
-    }
-
-    public BookingDetailsResponse getBooking(Long bookingId) {
-
-        return restClient.get()
-                .uri("/api/bookings/{id}", bookingId)
-                .retrieve()
-                .body(BookingDetailsResponse.class);
-    }
-
-    public void confirmBooking(Long bookingId) {
-
-        restClient.patch()
-                .uri("/api/bookings/{id}/confirm", bookingId)
-                .retrieve()
-                .toBodilessEntity();
-    }
-
+    @PatchMapping("/api/bookings/{id}/confirm")
+    void confirmBooking(@PathVariable("id") Long bookingId);
 }

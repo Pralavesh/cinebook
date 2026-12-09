@@ -1,29 +1,12 @@
-
 package com.cinebook.bookingservice.client;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-@Component
-public class UserServiceClient {
+@FeignClient(name = "user-service")
+public interface UserServiceClient {
 
-    private final RestClient restClient;
-
-    public UserServiceClient(
-            RestClient.Builder builder,
-            @Value("${services.user.base-url}") String userServiceUrl) {
-
-        this.restClient = builder
-                .baseUrl(userServiceUrl)
-                .build();
-    }
-
-    public void validateUser(Long userId) {
-
-        restClient.get()
-                .uri("/api/users/{id}", userId)
-                .retrieve()
-                .toBodilessEntity();
-    }
+    @GetMapping("/api/users/{id}")
+    void validateUser(@PathVariable("id") Long userId);
 }

@@ -82,6 +82,9 @@ public class PaymentService {
         } else {
 
             payment.setStatus(PaymentStatus.FAILED);
+
+            // Cancel booking after payment failure
+            bookingServiceClient.cancelBooking(booking.getId());;
         }
 
 

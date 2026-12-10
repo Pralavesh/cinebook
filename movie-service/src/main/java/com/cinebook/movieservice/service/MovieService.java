@@ -6,9 +6,12 @@ import com.cinebook.movieservice.entity.Movie;
 import com.cinebook.movieservice.exception.MovieNotFoundException;
 import com.cinebook.movieservice.mapper.MovieMapper;
 import com.cinebook.movieservice.repository.MovieRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.Cacheable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,6 +43,7 @@ public class MovieService {
                 .toList();
     }
 
+    @Cacheable(value = "movies", key = "#id")
     public MovieResponseDTO getMovieById(Long id) {
 
         Movie movie = movieRepository.findById(id)
@@ -48,6 +52,7 @@ public class MovieService {
         return MovieMapper.toResponseDTO(movie);
     }
 
+    @CachePut(value = "movies", key = "#id")
     public MovieResponseDTO updateMovie(Long id, MovieRequestDTO dto) {
 
         Movie movie = movieRepository.findById(id)
@@ -66,6 +71,7 @@ public class MovieService {
         return MovieMapper.toResponseDTO(updatedMovie);
     }
 
+    @CacheEvict(value = "movies", key = "#id")
     public void deleteMovie(Long id) {
 
         if (!movieRepository.existsById(id)) {

@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 @Service
 @Transactional
 public class BookingService {
@@ -34,17 +37,20 @@ public class BookingService {
     private final BookingSeatRepository bookingSeatRepository;
     private final UserServiceClient userServiceClient;
     private final MovieServiceClient movieServiceClient;
+    private final SeatLockService seatLockService;
 
     public BookingService(
             BookingRepository bookingRepository,
             BookingSeatRepository bookingSeatRepository,
             UserServiceClient userServiceClient,
-            MovieServiceClient movieServiceClient) {
+            MovieServiceClient movieServiceClient,
+            SeatLockService seatLockService) {
 
         this.bookingRepository = bookingRepository;
         this.bookingSeatRepository = bookingSeatRepository;
         this.userServiceClient = userServiceClient;
         this.movieServiceClient = movieServiceClient;
+        this.seatLockService = seatLockService;
     }
 
     // Get all bookings
@@ -102,6 +108,23 @@ public class BookingService {
                     "Duplicate seat IDs are not allowed");
         }
 
+        // 4. Validate Redis seat-lock ownership
+        for (Long seatId : uniqueSeatIds) {
+
+            boolean lockedByUser = seatLockService.isSeatLockedByUser(
+                    request.getShowId(),
+                    seatId,
+                    request.getUserId()
+            );
+
+            if (!lockedByUser) {
+                throw new InvalidBookingException(
+                        "Seat " + seatId +
+                                " is not locked by you. Please lock it before booking."
+                );
+            }
+        }
+
         // 4. Retrieve and validate seats
         for (Long seatId : uniqueSeatIds) {
 
@@ -153,6 +176,24 @@ public class BookingService {
 
         // 9. Save booking
         Booking savedBooking = bookingRepository.saveAndFlush(booking);
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCommit() {
+
+                        for (Long seatId : uniqueSeatIds) {
+
+                            seatLockService.unlockSeat(
+                                    request.getShowId(),
+                                    seatId,
+                                    request.getUserId()
+                            );
+                        }
+                    }
+                }
+        );
 
         return BookingMapper.toResponseDTO(savedBooking);
     }
